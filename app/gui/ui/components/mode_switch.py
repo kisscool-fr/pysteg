@@ -40,6 +40,9 @@ class ModeSwitch(QFrame):
             button.setCheckable(True)
             button.setIconSize(QSize(13, 13))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
+            # Keyboard focus only: a click would otherwise leave a focus ring on
+            # the active segment.
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
             button.toggled.connect(partial(self._on_toggled, mode))  # pyright: ignore[reportUnknownMemberType]
             self._group.addButton(button)
             self._buttons[mode] = button

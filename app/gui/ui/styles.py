@@ -203,7 +203,8 @@ def global_stylesheet() -> str:
     QPushButton[variant="segment"] {{
         background: transparent;
         color: {t.muted};
-        border: none;
+        /* Transparent, so the focus ring below doesn't change the pill's size. */
+        border: 1px solid transparent;
         border-radius: 4px;
         min-height: 24px;
     }}
