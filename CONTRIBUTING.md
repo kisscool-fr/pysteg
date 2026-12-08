@@ -71,7 +71,9 @@ PRs are squash-merged, so the **PR title** becomes the commit on `main` and must
 Releases are automated with [release-please](https://github.com/googleapis/release-please):
 
 1. Every push to `main` opens or updates a release PR that bumps the version in `pyproject.toml` and `uv.lock` and updates `CHANGELOG.md`.
-2. Merging that PR tags the release, publishes the GitHub Release, and attaches binaries for Linux, Windows, and macOS.
+2. Merging that PR tags the release and creates a draft GitHub Release. Binaries for Linux, Windows, and macOS are built and attached, then the release is published.
+
+Dependabot bumps of runtime dependencies use `fix(deps)` and trigger a patch release, since those dependencies ship inside the binaries. Dev tooling and GitHub Actions bumps use `chore(deps)` and do not.
 
 Do not bump the version or push tags by hand.
 
