@@ -10,10 +10,10 @@ from stegano.lsb import generators  # type: ignore
 
 from app.capacity import EXIF_SEGMENT_LIMIT
 from app.capacity import Capacity
+from app.capacity import available_bytes
 from app.capacity import count_primes_below
 from app.capacity import exif_capacity
 from app.capacity import lsb_capacity
-from app.capacity import measure
 from app.capacity import payload_bytes
 from app.gui.controllers.actions import ActionController
 from app.gui.controllers.actions import Hiding
@@ -130,7 +130,7 @@ class TestEstimatePayload:
 
 
 # ---------------------------------------------------------------------------
-# inspect + measure
+# inspect
 # ---------------------------------------------------------------------------
 
 
@@ -151,9 +151,13 @@ class TestInspect:
         with pytest.raises(OSError):
             controller.inspect(str(FIXTURES / "notimg.png"))
 
-    def test_measure_reports_fit(self, controller: ActionController) -> None:
+    def test_inspected_png_fits_a_short_message(
+        self, controller: ActionController
+    ) -> None:
         info = controller.inspect(str(FIXTURES / "plain.png"))
-        result = measure(info, "hi")
+        result = Capacity(
+            used=payload_bytes(info.technique, "hi"), available=available_bytes(info)
+        )
         assert result.used == HI_BYTES
         assert result.fits
 

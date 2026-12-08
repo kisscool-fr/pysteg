@@ -83,10 +83,3 @@ def payload_bytes(technique: Hiding | None, payload: str) -> int:
         # stegano stores compress(b64encode(message)) in ImageDescription.
         return len(zlib.compress(b64encode(data)))
     return len(data)
-
-
-def measure(info: ImageInfo, payload: str) -> Capacity:
-    return Capacity(
-        used=payload_bytes(info.technique, payload),
-        available=available_bytes(info),
-    )

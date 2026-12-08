@@ -6,6 +6,8 @@ of Feather (MIT), all other copyright for Lucide are held by Lucide
 Contributors 2022.
 """
 
+from functools import lru_cache
+
 from PyQt6.QtCore import QByteArray
 from PyQt6.QtCore import QRectF
 from PyQt6.QtCore import Qt
@@ -62,6 +64,16 @@ def pixmap(name: str, color: str, size: int = 16, stroke_width: float = 2) -> QP
     """Render icon ``name`` in ``color`` at ``size`` logical pixels."""
     app = QGuiApplication.instance()
     ratio = app.devicePixelRatio() if isinstance(app, QGuiApplication) else 1.0
+    return _render(name, color, size, stroke_width, ratio)
+
+
+# The window re-tints the action button on every keystroke; rendering the SVG
+# once per variant keeps that cheap. QPixmap is implicitly shared, so handing
+# out the cached one is safe.
+@lru_cache(maxsize=128)
+def _render(
+    name: str, color: str, size: int, stroke_width: float, ratio: float
+) -> QPixmap:
     image = QPixmap(round(size * ratio), round(size * ratio))
     image.fill(Qt.GlobalColor.transparent)
 

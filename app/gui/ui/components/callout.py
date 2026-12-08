@@ -35,6 +35,3 @@ class Callout(QFrame):
 
         layout.addWidget(icon)
         layout.addWidget(self.label, 1)
-
-    def set_text(self, text: str) -> None:
-        self.label.setText(text)
