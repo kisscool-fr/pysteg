@@ -11,13 +11,18 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # Split by type so each PR gets the right commit prefix: runtime
+    # dependencies are bundled in the binaries, so their bumps are `fix`
+    # (patch release); dev tooling bumps are `chore` (no release).
     groups:
-      all:
-        patterns:
-          - "*"
+      production:
+        dependency-type: "production"
+      development:
+        dependency-type: "development"
     open-pull-requests-limit: 5
     commit-message:
-      prefix: "chore(dependencies)"
+      prefix: "fix(deps)"
+      prefix-development: "chore(deps)"
     labels:
       - "dependencies"
 
@@ -36,6 +41,6 @@ updates:
         patterns:
           - "*"
     commit-message:
-      prefix: "chore(dependencies)"
+      prefix: "chore(deps)"
     labels:
       - "dependencies"
