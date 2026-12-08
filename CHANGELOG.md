@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/kisscool-fr/pysteg/compare/v0.5.1...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* **release:** automate releases with release-please ([#124](https://github.com/kisscool-fr/pysteg/issues/124)) ([53660ef](https://github.com/kisscool-fr/pysteg/commit/53660efffbb09906d3cfdd484297720aa05214cf))
+
+
+### Bug Fixes
+
+* **dependencies:** exclude PyQt6 6.12.1 ([c7be75b](https://github.com/kisscool-fr/pysteg/commit/c7be75bc335a33d4f071ae5fa1b5f1aa038f5011))
+* **dependencies:** exclude PyQt6 6.12.1 ([#134](https://github.com/kisscool-fr/pysteg/issues/134)) ([440f214](https://github.com/kisscool-fr/pysteg/commit/440f214ef52d9fc1c238e2b6a8f9a89f7395ef36))
+
 ## [0.5.1](https://github.com/kisscool-fr/pysteg/compare/v0.5.0...v0.5.1) (2026-10-27)
 
 
