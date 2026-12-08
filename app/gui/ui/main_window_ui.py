@@ -184,7 +184,7 @@ class MainWindowUI:
         return self.message_section
 
     def _build_protection_section(self) -> QWidget:
-        section, layout = _section()
+        self.protection_section, layout = _section()
         self.protection_header = SectionHeader(3, "Protection")
 
         card = QFrame()
@@ -239,7 +239,7 @@ class MainWindowUI:
 
         layout.addWidget(self.protection_header)
         layout.addWidget(card)
-        return section
+        return self.protection_section
 
     def _build_output_section(self) -> QWidget:
         self.output_section, layout = _section()
@@ -311,10 +311,10 @@ class MainWindowUI:
         layout = QVBoxLayout(self.reveal_help)
         layout.setContentsMargins(*_CARD_MARGINS)
         layout.setSpacing(_CARD_SPACING)
-        layout.addWidget(_label("Still not working?", "strong"))
+        layout.addWidget(_label("Other things to check", "strong"))
         layout.addWidget(
             _label(
-                "If the sender didn't encrypt it, turn “Message is encrypted” off.",
+                "Secrets are case-sensitive: type it exactly as the sender did.",
                 "muted",
                 wrap=True,
             )

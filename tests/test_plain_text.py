@@ -6,6 +6,7 @@ from stegano import lsb  # type: ignore
 from stegano.lsb import generators  # type: ignore
 
 from app.payload import extract_payload
+from app.payload import looks_encrypted
 from app.payload import prepare_payload
 
 SECRET = "test_secret_8chars"
@@ -76,3 +77,15 @@ def test_encrypted_lsb_round_trip(sample_png: Path):
 
     revealed = lsb.reveal(str(hidden_path), generators.eratosthenes())
     assert extract_payload(revealed, SECRET, plain_text=False) == text
+
+
+def test_looks_encrypted_detects_encrypted_payload():
+    assert looks_encrypted(prepare_payload("", "harbour-key-2", plain_text=False))
+
+
+@pytest.mark.parametrize(
+    "hidden",
+    ["Meet at the old harbour", "aGVsbG8=", "café", ""],
+)
+def test_looks_encrypted_rejects_plain_text(hidden: str):
+    assert not looks_encrypted(hidden)

@@ -171,6 +171,27 @@ class TestModeSwitch:
         assert ui.output_section.isHidden()
         assert ui.image_header.title.text() == "Image with a hidden message"
 
+    def test_switching_back_restores_the_hide_draft(
+        self, window: MainWindow, cover: Path
+    ) -> None:
+        _fill_hide_form(window, cover)
+        ui = window.ui
+        ui.mode_switch.button(Mode.REVEAL).click()
+        ui.mode_switch.button(Mode.HIDE).click()
+        assert ui.message_input.toPlainText() == MESSAGE
+        assert ui.secret_input.text() == SECRET
+        assert ui.confirm_input.text() == SECRET
+        assert ui.encrypt_toggle.isChecked()
+        assert ui.action_button.isEnabled()
+
+    def test_reveal_waits_for_an_image_before_asking_for_a_secret(
+        self, window: MainWindow
+    ) -> None:
+        window.ui.mode_switch.button(Mode.REVEAL).click()
+        ui = window.ui
+        assert ui.protection_section.isHidden()
+        assert ui.action_hint.text() == "Add an image with a hidden message to continue"
+
 
 class TestRoundTrip:
     @pytest.mark.parametrize("encrypt", [True, False])
@@ -192,13 +213,17 @@ class TestRoundTrip:
         assert ui.image_card.info is not None
         assert ui.image_card.info.path == str(output)
 
-        ui.encrypt_toggle.setChecked(encrypt)
+        # Reveal tells encrypted from plain text by itself.
+        assert ui.encrypt_toggle.isHidden()
+        assert ui.protection_section.isHidden() is not encrypt
         if encrypt:
+            assert not ui.action_button.isEnabled()
             ui.secret_input.setText(SECRET)
         window.run_action()
 
         assert ui.revealed_text.toPlainText() == MESSAGE
         assert not ui.reveal_result.isHidden()
+        assert ("not encrypted" in ui.reveal_status.text()) is not encrypt
 
     def test_wrong_secret_shows_inline_error(
         self, window: MainWindow, cover: Path
@@ -215,17 +240,21 @@ class TestRoundTrip:
         assert ui.protection_header.state == "error"
         assert "doesn't unlock" in ui.secret_status.text()
         assert not ui.reveal_help.isHidden()
-        assert ui.action_button.text() == "Try again"
+        # Retrying the same secret can't work.
+        assert not ui.action_button.isEnabled()
+        assert ui.action_hint.text() == "Change the secret to try again"
 
         ui.secret_input.setText(SECRET)
         assert ui.reveal_help.isHidden()
+        assert ui.action_button.isEnabled()
 
     def test_image_without_message(self, window: MainWindow, cover: Path) -> None:
         window.ui.mode_switch.button(Mode.REVEAL).click()
         window.load_image(str(cover))
-        window.ui.encrypt_toggle.setChecked(False)
-        window.run_action()
-        assert window.ui.image_error.text() == "No hidden message found in this image."
+        ui = window.ui
+        assert ui.image_error.text() == "No hidden message found in this image."
+        assert ui.image_header.state == "error"
+        assert not ui.action_button.isEnabled()
 
     def test_non_utf8_exif_payload_is_not_a_message(
         self, window: MainWindow, tmp_path: Path
@@ -238,9 +267,26 @@ class TestRoundTrip:
 
         window.ui.mode_switch.button(Mode.REVEAL).click()
         window.load_image(str(jpeg))
-        window.ui.encrypt_toggle.setChecked(False)
-        window.run_action()
         assert window.ui.image_error.text() == "No hidden message found in this image."
+
+    def test_write_error_stays_until_the_path_changes(
+        self, window: MainWindow, cover: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def fail(**_kwargs: object) -> tuple[bool, str]:
+            raise OSError
+
+        _fill_hide_form(window, cover)
+        monkeypatch.setattr(window.controller, "hide", fail)
+        window.run_action()
+        ui = window.ui
+        assert ui.output_error.text() == "Couldn't write the output file."
+        assert ui.output_header.state == "error"
+
+        ui.message_input.setPlainText(MESSAGE + "!")
+        assert ui.output_error.text() == "Couldn't write the output file."
+        ui.output_input.setText(str(cover.with_name("elsewhere.png")))
+        assert ui.output_error.isHidden()
+        assert ui.output_header.state == "done"
 
     def test_hide_another_resets(self, window: MainWindow, cover: Path) -> None:
         _fill_hide_form(window, cover)

@@ -61,7 +61,12 @@ form is valid, and the line under it says what is missing ("Add a cover image
 to continue"); when ready it shows the shortcut instead.
 
 Reveal is the same window with the Message and Save-as steps removed and a
-result panel added.
+result panel added. It reads the image as soon as it is chosen: an image with
+no message is flagged at once, and the Protection step only appears when the
+message is encrypted.
+
+Switching to Reveal keeps an unfinished Hide form; it comes back when switching
+back to Hide.
 
 ### 3. Encryption is an explicit, labelled switch
 
@@ -69,15 +74,19 @@ result panel added.
 underneath (AES-256-GCM · Argon2id). Turning it off shows a persistent amber
 warning inside the Protection card instead of a modal. The secret field has a
 show/hide toggle and, when hiding, a *Confirm secret* field with a live
-"N characters · secrets match" check.
+"N characters · secrets match" check. Reveal has no switch: encrypted and
+plain-text messages are told apart from the hidden data itself.
 
 ### 4. Errors next to their cause
 
 The status bar is gone. Each problem is shown where it happens: unsupported
 image under the image card, message too long under the message, secret too
-short or not matching under the secret, wrong secret on reveal under the secret
-plus a "Still not working?" panel listing the other likely causes (message not
-encrypted, image re-saved by a chat app).
+short or not matching under the secret, an output name whose format would lose
+the message under the path, wrong secret on reveal under the secret plus an
+"Other things to check" panel (secrets are case-sensitive, image re-saved by a
+chat app). After a wrong secret the action stays disabled until the secret
+changes. An existing output file is never replaced silently: the default name
+is numbered (`_hidden-2`), and a typed path that exists shows an amber warning.
 
 ### 5. Clear results
 

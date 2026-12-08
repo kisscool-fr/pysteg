@@ -37,6 +37,7 @@ from app.gui.ui.main_window_ui import MainWindowUI
 from app.gui.validators.input import InputValidator
 from app.payload import estimate_payload
 from app.payload import extract_payload
+from app.payload import looks_encrypted
 from app.payload import prepare_payload
 
 gettext.bindtextdomain(APP_NAME, str(Path(__file__).parent.parent.parent / "locales"))
@@ -104,6 +105,16 @@ class _Check:
             self.blocker = reason
 
 
+@dataclass(frozen=True)
+class _Draft:
+    """Hide-mode fields kept while the user looks at Reveal."""
+
+    message: str
+    encrypt: bool
+    secret: str
+    confirm: str
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -116,7 +127,12 @@ class MainWindow(QMainWindow):
         self._available = 0
         self._image_error = ""
         self._image_notice = ""
+        self._message_notice = ""
+        self._output_notice = ""
+        # What the image hides, read as soon as it is loaded in Reveal mode.
+        self._hidden: str | None = None
         self._reveal_failed = False
+        self._draft: _Draft | None = None
         self._last_output: ImageInfo | None = None
         self._output_destination = ""
 
@@ -136,7 +152,7 @@ class MainWindow(QMainWindow):
         ui.image_card.browse_requested.connect(self._browse_image)  # pyright: ignore[reportUnknownMemberType]
         ui.image_card.file_dropped.connect(self.load_image)  # pyright: ignore[reportUnknownMemberType]
         ui.image_card.cleared.connect(self._on_image_cleared)  # pyright: ignore[reportUnknownMemberType]
-        ui.message_input.textChanged.connect(self._refresh)  # pyright: ignore[reportUnknownMemberType]
+        ui.message_input.textChanged.connect(self._on_message_edited)  # pyright: ignore[reportUnknownMemberType]
         ui.encrypt_toggle.toggled.connect(self._on_encrypt_toggled)  # pyright: ignore[reportUnknownMemberType]
         ui.secret_input.textChanged.connect(self._on_secret_edited)  # pyright: ignore[reportUnknownMemberType]
         ui.confirm_input.textChanged.connect(self._refresh)  # pyright: ignore[reportUnknownMemberType]
@@ -144,7 +160,7 @@ class MainWindow(QMainWindow):
             ui.secret_input.visibility_action.toggled.connect(  # pyright: ignore[reportUnknownMemberType]
                 ui.confirm_input.set_revealed
             )
-        ui.output_input.textChanged.connect(self._refresh)  # pyright: ignore[reportUnknownMemberType]
+        ui.output_input.textChanged.connect(self._on_output_edited)  # pyright: ignore[reportUnknownMemberType]
         ui.change_output_button.clicked.connect(self._choose_output)  # pyright: ignore[reportUnknownMemberType]
         ui.action_button.clicked.connect(self.run_action)  # pyright: ignore[reportUnknownMemberType]
         ui.copy_text_button.clicked.connect(self._copy_revealed_text)  # pyright: ignore[reportUnknownMemberType]
@@ -162,8 +178,22 @@ class MainWindow(QMainWindow):
     # -- mode ------------------------------------------------------------------
 
     def _apply_mode(self, mode: Mode):
-        """Switch mode, keeping the image and clearing mode-specific fields."""
+        """Switch mode, keeping the image and clearing mode-specific fields.
+
+        An unfinished Hide form is kept as a draft and restored on the way back.
+        """
         ui = self.ui
+        if (
+            self.model.mode == Mode.HIDE
+            and mode == Mode.REVEAL
+            and ui.pages.currentIndex() == FORM_PAGE
+        ):
+            self._draft = _Draft(
+                message=ui.message_input.toPlainText(),
+                encrypt=ui.encrypt_toggle.isChecked(),
+                secret=ui.secret_input.text(),
+                confirm=ui.confirm_input.text(),
+            )
         self.model.mode = mode
         hide = mode == Mode.HIDE
 
@@ -181,9 +211,14 @@ class MainWindow(QMainWindow):
         ui.encrypt_toggle.blockSignals(True)
         ui.encrypt_toggle.setChecked(True)
         ui.encrypt_toggle.blockSignals(False)
+        if hide and self._draft is not None:
+            self._restore_draft(self._draft)
+            self._draft = None
         ui.revealed_text.clear()
         self._reveal_failed = False
         self._image_notice = ""
+        self._message_notice = ""
+        self._output_notice = ""
 
         ui.image_header.set_title(
             "Cover image" if hide else "Image with a hidden message"
@@ -192,13 +227,30 @@ class MainWindow(QMainWindow):
         ui.encrypt_title.setText(
             "Encrypt with a shared secret" if hide else "Message is encrypted"
         )
-        ui.encrypt_toggle.setAccessibleName(ui.encrypt_title.text())
+        ui.encrypt_toggle.setVisible(hide)
         ui.message_section.setVisible(hide)
         ui.output_section.setVisible(hide)
-        ui.encrypt_subtitle.setVisible(hide)
 
         self._fill_default_output()
+        self._read_hidden()
         self._refresh()
+
+    def _restore_draft(self, draft: _Draft):
+        ui = self.ui
+        widgets = (
+            ui.message_input,
+            ui.encrypt_toggle,
+            ui.secret_input,
+            ui.confirm_input,
+        )
+        for widget in widgets:
+            widget.blockSignals(True)
+        ui.message_input.setPlainText(draft.message)
+        ui.encrypt_toggle.setChecked(draft.encrypt)
+        ui.secret_input.setText(draft.secret)
+        ui.confirm_input.setText(draft.confirm)
+        for widget in widgets:
+            widget.blockSignals(False)
 
     # -- image -----------------------------------------------------------------
 
@@ -231,6 +283,8 @@ class MainWindow(QMainWindow):
         self._info = info
         self._image_error = error
         self._image_notice = ""
+        self._message_notice = ""
+        self._output_notice = ""
         self._reveal_failed = False
         ui.revealed_text.clear()
 
@@ -244,7 +298,27 @@ class MainWindow(QMainWindow):
             self._available = available_bytes(info) if not error else 0
 
         self._fill_default_output()
+        self._read_hidden()
         self._refresh()
+
+    def _read_hidden(self):
+        """In Reveal mode, read what the image hides so the form only asks for
+        a secret when the message is encrypted."""
+        self._hidden = None
+        info = self._info
+        if self.model.mode != Mode.REVEAL or info is None or self._image_error:
+            return
+        try:
+            ok, hidden = self.controller.reveal(source=info.path)
+        except _NO_MESSAGE_ERRORS:
+            ok, hidden = False, ""
+        except OSError:
+            self._image_notice = "Couldn't read this image."
+            return
+        if ok and hidden:
+            self._hidden = hidden
+        else:
+            self._image_notice = "No hidden message found in this image."
 
     def _on_image_cleared(self):
         self._set_image(None, "")
@@ -267,6 +341,19 @@ class MainWindow(QMainWindow):
             self.ui.output_input.setText(path)
 
     # -- protection ------------------------------------------------------------
+
+    def _on_message_edited(self):
+        self._message_notice = ""
+        self._refresh()
+
+    def _on_output_edited(self):
+        self._output_notice = ""
+        self._refresh()
+
+    def _encrypted(self) -> bool:
+        if self.model.mode == Mode.HIDE:
+            return self.ui.encrypt_toggle.isChecked()
+        return self._hidden is not None and looks_encrypted(self._hidden)
 
     def _on_encrypt_toggled(self, _checked: bool):
         self._reveal_failed = False
@@ -304,14 +391,23 @@ class MainWindow(QMainWindow):
     def _refresh_image(self, check: _Check):
         ui = self.ui
         info = self._info
-        check.image_ok = info is not None and not self._image_error
+        reveal = self.model.mode == Mode.REVEAL
+        no_message = reveal and info is not None and self._hidden is None
+        check.image_ok = info is not None and not self._image_error and not no_message
 
         if self._image_error:
             ui.image_header.set_state("error")
             check.block("Choose a supported image to continue")
         elif info is None:
             ui.image_header.set_state("pending")
-            check.block("Add a cover image to continue")
+            check.block(
+                "Add an image with a hidden message to continue"
+                if reveal
+                else "Add a cover image to continue"
+            )
+        elif no_message:
+            ui.image_header.set_state("error")
+            check.block("Choose an image with a hidden message")
         else:
             ui.image_header.set_state("done")
 
@@ -324,9 +420,7 @@ class MainWindow(QMainWindow):
         info = self._info
         if info is None or self._image_error:
             return None
-        payload = estimate_payload(
-            text, plain_text=not self.ui.encrypt_toggle.isChecked()
-        )
+        payload = estimate_payload(text, plain_text=not self._encrypted())
         return Capacity(
             used=payload_bytes(info.technique, payload), available=self._available
         )
@@ -354,6 +448,9 @@ class MainWindow(QMainWindow):
             check.block("Write a message to continue")
 
         check.message_ok = bool(text) and not error
+        # A failed hide is shown until the message changes, but doesn't block a
+        # retry: the estimate said the message fits.
+        error = error or self._message_notice
         styles.set_property(ui.message_input, "invalid", bool(error))
         self._set_message(ui.message_error, error)
         ui.message_header.set_state(
@@ -362,10 +459,12 @@ class MainWindow(QMainWindow):
 
     def _refresh_protection(self, check: _Check, *, hide: bool):
         ui = self.ui
-        encrypt = ui.encrypt_toggle.isChecked()
+        encrypt = self._encrypted()
         secret = ui.secret_input.text()
         confirm = ui.confirm_input.text()
 
+        # Reveal asks for a secret only once the image shows it needs one.
+        ui.protection_section.setVisible(hide or encrypt)
         ui.plain_warning.setVisible(hide and not encrypt)
         for widget in (ui.secret_label, ui.secret_input):
             widget.setVisible(encrypt)
@@ -385,6 +484,7 @@ class MainWindow(QMainWindow):
                     "error",
                     True,
                 )
+                check.block("Change the secret to try again")
             elif not secret_ok:
                 status = (
                     f"At least {SHARED_SECRET_MIN_LENGTH} characters"
@@ -404,7 +504,9 @@ class MainWindow(QMainWindow):
                     f"{plural(len(secret), 'character')} · secrets match",
                     "success",
                 )
-            check.protection_ok = secret_ok and (confirm_ok or not hide)
+            check.protection_ok = (
+                secret_ok and (confirm_ok or not hide) and not self._reveal_failed
+            )
 
         self._set_message(ui.secret_status, status, role)
         styles.set_property(ui.secret_input, "invalid", self._reveal_failed)
@@ -425,6 +527,7 @@ class MainWindow(QMainWindow):
         if not check.output_ok:
             check.block("Choose where to save the image")
 
+        error = error or self._output_notice
         styles.set_property(ui.output_input, "invalid", bool(error))
         if not error and check.output_ok and Path(destination).exists():
             self._set_message(
@@ -441,7 +544,7 @@ class MainWindow(QMainWindow):
     def _refresh_action(self, check: _Check, *, hide: bool):
         ui = self.ui
         t = styles.Colors
-        encrypt = ui.encrypt_toggle.isChecked()
+        encrypt = self._encrypted()
 
         if hide:
             ready = (
@@ -455,8 +558,7 @@ class MainWindow(QMainWindow):
             )
         else:
             ready = check.image_ok and check.protection_ok
-            label = "Try again" if self._reveal_failed else "Reveal message"
-            icon_name = "unlock"
+            label, icon_name = "Reveal message", "unlock"
 
         ui.action_button.setEnabled(ready)
         ui.action_button.setText(label)
@@ -508,12 +610,12 @@ class MainWindow(QMainWindow):
                 plain_text=not encrypt,
             )
         except (IndexError, OverflowError, ValueError):
-            self._set_message(
-                ui.message_error, "The message doesn't fit in this image."
-            )
+            self._message_notice = "The message doesn't fit in this image."
+            self._refresh()
             return
         except OSError:
-            self._set_message(ui.output_error, "Couldn't write the output file.")
+            self._output_notice = "Couldn't write the output file."
+            self._refresh()
             return
 
         if not ok:
@@ -529,21 +631,10 @@ class MainWindow(QMainWindow):
 
     def _reveal(self):
         ui = self.ui
-        info = self._info
-        if info is None:
+        hidden = self._hidden
+        if hidden is None:
             return
-        encrypt = ui.encrypt_toggle.isChecked()
-
-        try:
-            ok, hidden = self.controller.reveal(source=info.path)
-        except _NO_MESSAGE_ERRORS:
-            ok, hidden = False, "No hidden message found in this image."
-        except OSError:
-            ok, hidden = False, "Couldn't read this image."
-        if not ok:
-            self._image_notice = hidden
-            self._refresh()
-            return
+        encrypt = looks_encrypted(hidden)
 
         try:
             text = extract_payload(
@@ -551,17 +642,14 @@ class MainWindow(QMainWindow):
             )
         except ValueError:
             ui.revealed_text.clear()
-            self._reveal_failed = encrypt
-            if not encrypt:
-                self._image_notice = "The hidden data is unreadable."
+            self._reveal_failed = True
             self._refresh()
             return
 
         self._reveal_failed = False
-        self._image_notice = ""
         ui.revealed_text.setPlainText(text)
         ui.reveal_status.setText(
-            ("Decrypted" if encrypt else "Revealed")
+            ("Decrypted" if encrypt else "Revealed · not encrypted")
             + f" · {plural(len(text), 'character')}"
         )
         self._refresh()
