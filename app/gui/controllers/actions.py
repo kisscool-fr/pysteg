@@ -28,6 +28,17 @@ class Format(StrEnum):
     TIFF = Hiding.EXIF
 
 
+# File extensions the hidden message survives being saved as. LSB needs a
+# lossless format; EXIF keeps the cover image's own format whatever the name.
+_LOSSLESS_SUFFIXES = (".png", ".bmp")
+OUTPUT_SUFFIXES: dict[str, tuple[str, ...]] = {
+    "PNG": _LOSSLESS_SUFFIXES,
+    "BMP": _LOSSLESS_SUFFIXES,
+    "JPEG": (".jpg", ".jpeg"),
+    "TIFF": (".tif", ".tiff"),
+}
+
+
 @dataclass(frozen=True)
 class ImageInfo:
     path: str
@@ -45,6 +56,11 @@ class ImageInfo:
     @property
     def supported(self) -> bool:
         return self.technique is not None
+
+    @property
+    def output_suffixes(self) -> tuple[str, ...]:
+        """Extensions the image can be saved as once the message is hidden."""
+        return OUTPUT_SUFFIXES.get(self.format, ())
 
     @property
     def within_size_limit(self) -> bool:

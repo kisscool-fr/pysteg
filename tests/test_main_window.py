@@ -119,6 +119,37 @@ class TestHideValidation:
         assert window.ui.output_header.state == "error"
         assert not window.ui.action_button.isEnabled()
 
+    def test_lossy_output_for_lsb_cover_is_rejected(
+        self, window: MainWindow, cover: Path
+    ) -> None:
+        # JPEG compression would erase a message hidden in the pixels.
+        _fill_hide_form(window, cover)
+        window.ui.output_input.setText(str(cover.with_name("out.jpg")))
+        assert window.ui.output_header.state == "error"
+        assert ".png or .bmp" in window.ui.output_error.text()
+        assert not window.ui.action_button.isEnabled()
+
+    def test_default_output_skips_existing_files(
+        self, window: MainWindow, cover: Path
+    ) -> None:
+        cover.with_name("cover_hidden.png").touch()
+        cover.with_name("cover_hidden-2.png").touch()
+        window.load_image(str(cover))
+        assert window.ui.output_input.text().endswith("cover_hidden-3.png")
+
+    def test_existing_output_shows_overwrite_warning(
+        self, window: MainWindow, cover: Path
+    ) -> None:
+        existing = cover.with_name("taken.png")
+        existing.touch()
+        _fill_hide_form(window, cover)
+        ui = window.ui
+        assert ui.output_error.isHidden()
+        ui.output_input.setText(str(existing))
+        assert ui.output_error.property("role") == "warning"
+        assert "will be replaced" in ui.output_error.text()
+        assert ui.action_button.isEnabled()
+
     def test_jpeg_shows_metadata_note(self, window: MainWindow) -> None:
         window.load_image(str(FIXTURES / "plain.jpg"))
         assert not window.ui.image_note.isHidden()

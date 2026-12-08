@@ -91,6 +91,11 @@ def global_stylesheet() -> str:
         font-size: 8pt;
     }}
 
+    QLabel[role="warning"] {{
+        color: {t.warning};
+        font-size: 8pt;
+    }}
+
     QLabel[role="success"] {{
         color: {t.success};
         font-size: 8pt;

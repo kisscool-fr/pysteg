@@ -58,6 +58,25 @@ _NO_MESSAGE_ERRORS = (IndexError, KeyError, ValueError, zlib.error)
 _RESULT_FOLDER_WIDTH = 160
 
 
+_FORMAT_FILTERS = {
+    ".png": "PNG Files (*.png)",
+    ".bmp": "BMP Files (*.bmp)",
+    ".jpg": "JPEG Files (*.jpg *.jpeg)",
+    ".tif": "TIFF Files (*.tif *.tiff)",
+}
+
+
+def default_output_path(source: str) -> Path:
+    """``<name>_hidden.<ext>`` next to ``source``, numbered if already taken."""
+    path = Path(source)
+    candidate = path.with_stem(f"{path.stem}_hidden")
+    number = 2
+    while candidate.exists():
+        candidate = path.with_stem(f"{path.stem}_hidden-{number}")
+        number += 1
+    return candidate
+
+
 def show_folder_label() -> str:
     if sys.platform == "darwin":
         return "Show in Finder"
@@ -235,13 +254,14 @@ class MainWindow(QMainWindow):
         if info is None or self.model.mode != Mode.HIDE:
             self.ui.output_input.clear()
             return
-        path = Path(info.path)
-        self.ui.output_input.setText(str(path.with_stem(path.stem + "_hidden")))
+        self.ui.output_input.setText(str(default_output_path(info.path)))
 
     def _choose_output(self):
         current = self.ui.output_input.text().strip()
+        suffixes = self._info.output_suffixes if self._info is not None else ()
+        filters = [_FORMAT_FILTERS[s] for s in suffixes if s in _FORMAT_FILTERS]
         path, _selected = QFileDialog.getSaveFileName(
-            self, "Save the image as", current, ";;".join(IMAGE_FILTERS)
+            self, "Save the image as", current, ";;".join(filters or IMAGE_FILTERS)
         )
         if path:
             self.ui.output_input.setText(path)
@@ -399,14 +419,21 @@ class MainWindow(QMainWindow):
         error = ""
         if self._info is not None and destination:
             ok, error = InputValidator.validate_output_file(
-                self._info.path, destination
+                self._info.path, destination, self._info.output_suffixes
             )
             check.output_ok = ok
         if not check.output_ok:
             check.block("Choose where to save the image")
 
         styles.set_property(ui.output_input, "invalid", bool(error))
-        self._set_message(ui.output_error, error)
+        if not error and check.output_ok and Path(destination).exists():
+            self._set_message(
+                ui.output_error,
+                "This file already exists and will be replaced.",
+                "warning",
+            )
+        else:
+            self._set_message(ui.output_error, error)
         ui.output_header.set_state(
             "error" if error else ("done" if check.output_ok else "pending")
         )
