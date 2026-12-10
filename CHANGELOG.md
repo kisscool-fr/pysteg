@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/kisscool-fr/pysteg/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **design:** rework the main window around an image-first flow ([#118](https://github.com/kisscool-fr/pysteg/issues/118)) ([7665cac](https://github.com/kisscool-fr/pysteg/commit/7665cac79bbc7f9c6c7f67fb9f552a24cfe09660))
+* **security:** add zizmor to enhance gh actions security ([#137](https://github.com/kisscool-fr/pysteg/issues/137)) ([e05faa1](https://github.com/kisscool-fr/pysteg/commit/e05faa13a0fdb638538e373b3ef5ceb389b052f2))
+
 ## [0.6.0](https://github.com/kisscool-fr/pysteg/compare/v0.5.1...v0.6.0) (2026-12-08)
 
 
