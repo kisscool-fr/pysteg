@@ -29,12 +29,9 @@ runs:
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
         version: "0.12.15"
-
-    # Keep the uv cache inside the workspace so it can be cached with .venv
-    - name: Configure uv cache directory
-      if: inputs.environment == 'save' || inputs.environment == 'restore'
-      shell: bash
-      run: echo "UV_CACHE_DIR=${GITHUB_WORKSPACE}/.uv-cache" >> "$GITHUB_ENV"
+        # Keep the uv cache inside the workspace so it can be cached with .venv
+        # (setup-uv exports UV_CACHE_DIR; empty keeps its default location)
+        cache-local-path: ${{ (inputs.environment == 'save' || inputs.environment == 'restore') && format('{0}/.uv-cache', github.workspace) || '' }}
 
     - name: Install dependencies
       if: inputs.environment == 'sync' || inputs.environment == 'save'

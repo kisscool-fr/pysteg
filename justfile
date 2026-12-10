@@ -68,12 +68,14 @@ test:
     echo Running tests...
     uv run pytest
 
-# Security: pip-audit (deps), bandit (SAST), and gitleaks (secrets)
+# Security: pip-audit (deps), bandit (SAST), gitleaks (secrets), zizmor (GitHub Actions)
+# zizmor runs its online audits only when GH_TOKEN is set (e.g. GH_TOKEN=$(gh auth token))
 audit:
     echo Running security audit...
     uv run pip-audit . || true
     uv run bandit -c pyproject.toml -r app/
     gitleaks dir ./ --max-decode-depth 5
+    uv run zizmor .
 
 # CI pipeline: check lockfile, format, typecheck, test, audit
 ci: check format typing test audit
