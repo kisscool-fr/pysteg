@@ -13,4 +13,3 @@ class WindowModel:
     mode: Mode = Mode.HIDE
     text: str = ""
     secret: str = ""
-    image_path: str = ""
