@@ -28,7 +28,7 @@ uv sync
 just ci
 ```
 
-This runs (in order): lock-file check, lint/format with ruff, type-check with pyright, pytest, and pip-audit + gitleaks.
+This runs (in order): lock-file check, lint/format with ruff, type-check with pyright, dead-code detection with vulture, pytest, and pip-audit + gitleaks.
 
 You can also run individual steps:
 
@@ -37,6 +37,7 @@ You can also run individual steps:
 | `just test` | Run pytest |
 | `just format` | Lint and auto-fix with ruff |
 | `just typing` | Type-check with pyright (strict) |
+| `just deadcode` | Find unused code with vulture |
 | `just audit` | pip-audit + gitleaks secret scan |
 
 ## Code style
@@ -44,6 +45,7 @@ You can also run individual steps:
 - Formatting and linting: **ruff** (configured in `ruff.toml`). Run `just format` before committing.
 - Type annotations: all public interfaces must be fully annotated; the project uses **pyright strict** mode.
 - No commented-out code or debugging print statements in PRs.
+- No dead code: `just deadcode` (vulture) must pass. Delete unused code rather than silencing it. For a real false positive (a name called by Qt, pytest or dynamic lookup), add it to `ignore_names` under `[tool.vulture]` in `pyproject.toml` with a comment saying why. Prefix intentionally unused parameters with `_`.
 
 ## Commit messages
 
