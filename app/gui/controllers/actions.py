@@ -6,9 +6,9 @@ from pathlib import Path
 from PIL import Image
 from stegano import exifHeader  # type: ignore
 from stegano import lsb  # type: ignore
-from stegano.lsb import generators  # type: ignore
 
 from app.gui.models.mode import WindowModel
+from app.primes import eratosthenes
 
 # Upper bound on the number of pixels we will process from an (untrusted) image.
 # Bounds memory use and mitigates decompression-bomb style inputs before the
@@ -110,7 +110,7 @@ class ActionController:
                 lsb.hide(
                     source,
                     text,
-                    generators.eratosthenes(),
+                    eratosthenes(),
                     auto_convert_rgb=True,
                 ).save(destination)
             case Hiding.EXIF:
@@ -129,7 +129,7 @@ class ActionController:
                 return False, "Image too large to process"
         match technique:
             case Hiding.LSB:
-                text = lsb.reveal(source, generators.eratosthenes())
+                text = lsb.reveal(source, eratosthenes())
             case Hiding.EXIF:
                 text = exifHeader.reveal(source).decode()  # type: ignore
             case _:

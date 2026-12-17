@@ -31,6 +31,7 @@ ENTRY_POINT = PROJECT_ROOT / "app" / "__main__.py"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 ICONS_DIR = ASSETS_DIR / "icons"
 ICON_PNG = ICONS_DIR / "icon.png"
+FONTS_DIR = ASSETS_DIR / "fonts"
 ICON_ICNS = ICONS_DIR / "icon.icns"
 ICON_ICO = ICONS_DIR / "icon.ico"
 DIST_DIR = PROJECT_ROOT / "dist"
@@ -38,6 +39,12 @@ DIST_DIR = PROJECT_ROOT / "dist"
 APP_BUNDLE_NAME = "PySteg"
 DITTO = "/usr/bin/ditto"
 PYPROJECT = PROJECT_ROOT / "pyproject.toml"
+RUNTIME_HOOKS_DIR = PROJECT_ROOT / "scripts" / "pyinstaller_hooks"
+
+# Modules the app never uses but that PyInstaller would bundle anyway.
+# cv2 and numpy (100+ MB) are only imported by stegano.lsb.generators, which
+# the stub_stegano_generators runtime hook replaces in the binary.
+EXCLUDED_MODULES = ["cv2", "numpy"]
 
 
 def read_current_version() -> str:
@@ -84,10 +91,17 @@ def _common_args(name: str, data_sep: str, icon: Path) -> list[str]:
         "--clean",
         "--paths",
         str(PROJECT_ROOT),
+        # Only what the app reads at runtime (see app/constants.py): the
+        # platform icons (.icns/.ico) are embedded through --icon instead.
         "--add-data",
-        f"{ASSETS_DIR}{data_sep}assets",
+        f"{ICON_PNG}{data_sep}assets/icons",
+        "--add-data",
+        f"{FONTS_DIR}{data_sep}assets/fonts",
         "--copy-metadata",
         "pysteg",
+        "--runtime-hook",
+        str(RUNTIME_HOOKS_DIR / "stub_stegano_generators.py"),
+        *(arg for module in EXCLUDED_MODULES for arg in ("--exclude-module", module)),
         "--icon",
         str(icon),
         "--distpath",
@@ -119,6 +133,10 @@ def _build_onefile(version: str, host: str) -> Path:
     name = f"pysteg-{version}-{host}"
     data_sep = ";" if host == "windows" else ":"
     args = _common_args(name, data_sep, _icon_for_host(host))
+    if host == "linux":
+        # Drop debug symbols from bundled shared libraries (libpython, Qt...).
+        # Not on macOS, where stripping invalidates the libraries' signatures.
+        args.append("--strip")
     PyInstaller.__main__.run([*args, "--onefile"])
 
     suffix = ".exe" if host == "windows" else ""
