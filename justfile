@@ -63,6 +63,11 @@ typing:
     echo Running type checking...
     uv run pyright ./app/ ./scripts/ ./tests/ --threads 4
 
+# Find dead code with vulture (paths and whitelist in pyproject.toml)
+deadcode:
+    echo Looking for dead code...
+    uv run vulture
+
 # Run pytest
 test:
     echo Running tests...
@@ -77,8 +82,8 @@ audit:
     gitleaks dir ./ --max-decode-depth 5
     uv run zizmor .
 
-# CI pipeline: check lockfile, format, typecheck, test, audit
-ci: check format typing test audit
+# CI pipeline: check lockfile, format, typecheck, dead code, test, audit
+ci: check format typing deadcode test audit
 
 # Print the current project version
 version:
