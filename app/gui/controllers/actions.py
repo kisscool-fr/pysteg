@@ -9,6 +9,8 @@ from stegano import lsb  # type: ignore
 from stegano.lsb import generators  # type: ignore
 
 from app.gui.models.mode import WindowModel
+from app.reveal import reveal_exif
+from app.reveal import reveal_lsb
 
 # Upper bound on the number of pixels we will process from an (untrusted) image.
 # Bounds memory use and mitigates decompression-bomb style inputs before the
@@ -129,9 +131,9 @@ class ActionController:
                 return False, "Image too large to process"
         match technique:
             case Hiding.LSB:
-                text = lsb.reveal(source, generators.eratosthenes())
+                text = reveal_lsb(source)
             case Hiding.EXIF:
-                text = exifHeader.reveal(source).decode()  # type: ignore
+                text = reveal_exif(source)
             case _:
                 return False, "Unsupported image format"
         return True, text
