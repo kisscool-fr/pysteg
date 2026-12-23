@@ -72,7 +72,9 @@ test:
 # zizmor runs its online audits only when GH_TOKEN is set (e.g. GH_TOKEN=$(gh auth token))
 audit:
     echo Running security audit...
-    uv run pip-audit . || true
+    uv export --frozen --format requirements-txt --no-emit-project -o build/audit-requirements.txt
+    # CVE-2026-137940: pillow ImageMath only, unused here (see security.yml)
+    uv run pip-audit -r build/audit-requirements.txt --disable-pip --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940
     uv run bandit -c pyproject.toml -r app/
     gitleaks dir ./ --max-decode-depth 5
     uv run zizmor .

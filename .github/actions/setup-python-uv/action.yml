@@ -15,6 +15,11 @@ inputs:
       "save" (uv sync --locked, then save .venv and the uv cache for later jobs),
       "restore" (restore the environment saved by a previous "save" job).
     default: "sync"
+  uv-cache:
+    description: >
+      setup-uv's enable-cache ("auto", "true" or "false"). Release builds pass
+      "false" so a cache written by another run never reaches a signed binary.
+    default: "auto"
 
 runs:
   using: composite
@@ -29,6 +34,7 @@ runs:
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
         version: "0.12.15"
+        enable-cache: ${{ inputs.uv-cache }}
         # Keep the uv cache inside the workspace so it can be cached with .venv
         # (setup-uv exports UV_CACHE_DIR; empty keeps its default location)
         cache-local-path: ${{ (inputs.environment == 'save' || inputs.environment == 'restore') && format('{0}/.uv-cache', github.workspace) || '' }}

@@ -27,9 +27,14 @@ jobs:
       - name: Set up Python and uv
         uses: $/.github/actions/setup-python-uv
 
+      # Audit the versions uv.lock pins (what the binaries ship), not a fresh
+      # resolve of pyproject.toml. Keep --ignore-vuln in step with the justfile.
+      # CVE-2026-137940: pillow ImageMath divide/modulo crash; PySteg and stegano
+      # never call ImageMath. Drop the ignore once a fixed pillow is released.
       - name: pip-audit
-        run: uv run pip-audit .
-        continue-on-error: true
+        run: |
+          uv export --frozen --format requirements-txt --no-emit-project -o build/audit-requirements.txt
+          uv run pip-audit -r build/audit-requirements.txt --disable-pip --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Bandit (SAST)
         run: uv run bandit -c pyproject.toml -r app/
@@ -38,7 +43,7 @@ jobs:
       - name: zizmor (GitHub Actions)
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1  # v0.9.2
         with:
-          version: "1.33.1"
+          version: "1.33.1"  # keep equal to the zizmor pin in pyproject.toml
           advanced-security: false
           annotations: true
 
