@@ -175,35 +175,41 @@ class TestHide:
 
 
 class TestReveal:
-    @patch("app.gui.controllers.actions.lsb")
+    @patch("app.gui.controllers.actions.reveal_lsb")
     @patch("app.gui.controllers.actions.Image")
     def test_lsb_path_calls_lsb_reveal(
-        self, mock_image: MagicMock, mock_lsb: MagicMock, controller: ActionController
+        self,
+        mock_image: MagicMock,
+        mock_reveal: MagicMock,
+        controller: ActionController,
     ) -> None:
         im = mock_image.open.return_value.__enter__.return_value
         im.format = "PNG"
         im.size = (10, 10)
-        mock_lsb.reveal.return_value = "hidden text"
+        mock_reveal.return_value = "hidden text"
 
         ok, text = controller.reveal("src.png")
 
-        mock_lsb.reveal.assert_called_once()
+        mock_reveal.assert_called_once_with("src.png")
         assert ok is True
         assert text == "hidden text"
 
-    @patch("app.gui.controllers.actions.exifHeader")
+    @patch("app.gui.controllers.actions.reveal_exif")
     @patch("app.gui.controllers.actions.Image")
     def test_exif_path_calls_exif_reveal(
-        self, mock_image: MagicMock, mock_exif: MagicMock, controller: ActionController
+        self,
+        mock_image: MagicMock,
+        mock_reveal: MagicMock,
+        controller: ActionController,
     ) -> None:
         im = mock_image.open.return_value.__enter__.return_value
         im.format = "JPEG"
         im.size = (10, 10)
-        mock_exif.reveal.return_value.decode.return_value = "hidden text"
+        mock_reveal.return_value = "hidden text"
 
         ok, text = controller.reveal("src.jpg")
 
-        mock_exif.reveal.assert_called_once_with("src.jpg")
+        mock_reveal.assert_called_once_with("src.jpg")
         assert ok is True
         assert text == "hidden text"
 
@@ -220,10 +226,13 @@ class TestReveal:
         assert ok is False
         assert msg == "Unsupported image format"
 
-    @patch("app.gui.controllers.actions.lsb")
+    @patch("app.gui.controllers.actions.reveal_lsb")
     @patch("app.gui.controllers.actions.Image")
     def test_oversized_image_returns_failure(
-        self, mock_image: MagicMock, mock_lsb: MagicMock, controller: ActionController
+        self,
+        mock_image: MagicMock,
+        mock_reveal: MagicMock,
+        controller: ActionController,
     ) -> None:
         im = mock_image.open.return_value.__enter__.return_value
         im.format = "PNG"
@@ -233,4 +242,4 @@ class TestReveal:
 
         assert ok is False
         assert msg == "Image too large to process"
-        mock_lsb.reveal.assert_not_called()
+        mock_reveal.assert_not_called()
