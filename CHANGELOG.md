@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/kisscool-fr/pysteg/compare/v0.7.0...v0.7.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **security:** address security review findings ([#143](https://github.com/kisscool-fr/pysteg/issues/143)) ([4b2ce6e](https://github.com/kisscool-fr/pysteg/commit/4b2ce6e4cbb590cbfd4f717a4684aa1561a4c829))
+
+
+### Performance Improvements
+
+* **size:** reduce build size by 60% ([e0816f1](https://github.com/kisscool-fr/pysteg/commit/e0816f1ce9ae74f71c3b89dfb18e070f57d8e0c5))
+
 ## [0.7.0](https://github.com/kisscool-fr/pysteg/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 
