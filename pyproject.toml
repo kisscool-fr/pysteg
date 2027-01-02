@@ -14,11 +14,11 @@ license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "stegano>=3.0.0",
+    "stegano>=3.1.0",
     "piexif>=1.1.3",  # read stegano's EXIF payload with a size limit (app/reveal.py)
     "pyqt6>=6.12.0,!=6.12.1",  # 6.12.1 ships broken type stubs (pyqtSignal, Self on staticmethods)
     "cryptography>=51.0.1",
-    "pillow>=12.3.0",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]
@@ -29,12 +29,8 @@ dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
-    "zizmor==1.33.1",  # keep equal to the zizmor-action version in security.yml
+    "zizmor==1.34.0",  # keep equal to the zizmor-action version in security.yml
 ]
-
-[tool.uv]
-# stegano 3.0.0 caps pillow<13.0; override to get the 13.0.0 security fixes
-override-dependencies = ["pillow>=13.0.0"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
