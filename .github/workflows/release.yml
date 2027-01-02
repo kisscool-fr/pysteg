@@ -83,6 +83,8 @@ jobs:
 
       - name: Set up Python and uv
         uses: $/.github/actions/setup-python-uv
+        with:
+          uv-cache: "false"  # build signed binaries from a clean download only
 
       - name: Build binary
         shell: bash
