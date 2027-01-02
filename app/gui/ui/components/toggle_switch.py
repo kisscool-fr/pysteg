@@ -29,7 +29,7 @@ class ToggleSwitch(QAbstractButton):
     def sizeHint(self) -> QSize:
         return QSize(_WIDTH, _HEIGHT)
 
-    def paintEvent(self, e: QPaintEvent | None) -> None:
+    def paintEvent(self, _e: QPaintEvent | None) -> None:
         t = styles.Colors
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
