@@ -1,5 +1,7 @@
 set quiet
 set windows-shell := ["cmd.exe", "/c"]
+# Don't pass `#` lines inside recipes to the shell (cmd.exe can't parse them)
+set ignore-comments
 
 # pysteg – just recipes for dev, test, and run
 # Usage: just [recipe]
