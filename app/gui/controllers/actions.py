@@ -6,9 +6,9 @@ from pathlib import Path
 from PIL import Image
 from stegano import exifHeader  # type: ignore
 from stegano import lsb  # type: ignore
-from stegano.lsb import generators  # type: ignore
 
 from app.gui.models.mode import WindowModel
+from app.primes import eratosthenes
 from app.reveal import reveal_exif
 from app.reveal import reveal_lsb
 
@@ -112,7 +112,7 @@ class ActionController:
                 lsb.hide(
                     source,
                     text,
-                    generators.eratosthenes(),
+                    eratosthenes(),
                     auto_convert_rgb=True,
                 ).save(destination)
             case Hiding.EXIF:
